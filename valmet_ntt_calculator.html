@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HMI Calculadora Valmet NTT</title>
+    
+    <!-- Minimal Manifest for PWA Installation -->
+    <link id="manifest-link" rel="manifest" href="">
+
+    <style>
+        :root {
+            /* Light Theme (Day) */
+            --bg-color: #f0f4f8;
+            --surface-color: #ffffff;
+            --text-color: #1a202c;
+            --text-muted: #718096;
+            --primary-color: #3182ce;
+            --primary-hover: #2b6cb0;
+            --success-color: #38a169;
+            --warning-color: #dd6b20;
+            --danger-color: #e53e3e;
+            --border-color: #e2e8f0;
+            --btn-bg: #edf2f7;
+            --btn-text: #2d3748;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius-btn: 12px;
+            --radius-card: 16px;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme (Night) / High Contrast */
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --text-color: #e2e8f0;
+            --text-muted: #a0aec0;
+            --primary-color: #63b3ed;
+            --primary-hover: #4299e1;
+            --success-color: #48bb78;
+            --warning-color: #ed8936;
+            --danger-color: #f56565;
+            --border-color: #2d3748;
+            --btn-bg: #2d3748;
+            --btn-text: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .title-group h1 { font-size: 1.5rem; font-weight: 800; }
+        
+        .controls { display: flex; gap: 12px; align-items: center; }
+        
+        select {
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            outline: none;
+        }
+
+        .icon-btn {
+            background: var(--surface-color);
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Cards & Inputs */
+        .card {
+            background-color: var(--surface-color);
+            border-radius: var(--radius-card);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+
+        .input-group { margin-bottom: 24px; }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .input-wrapper { display: flex; align-items: stretch; }
+        
+        .input-box {
+            flex-grow: 1;
+            padding: 16px;
+            font-size: 1.5rem;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-weight: 700;
+        }
+        
+        .input-box:focus { border-color: var(--primary-color); outline: none; }
+        .input-box.error { border-color: var(--danger-color); }
+
+        .unit {
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            background-color: var(--btn-bg);
+            border: 2px solid var(--border-color);
+            border-left: none;
+            border-radius: 0 var(--radius-btn) var(--radius-btn) 0;
+            margin-left: -2px;
+        }
+
+        .input-box { border-radius: var(--radius-btn) 0 0 var(--radius-btn); }
+
+        /* Mode Toggle */
+        .mode-toggle { display: flex; background: var(--surface-color); border-radius: var(--radius-btn); margin-bottom: 24px; overflow: hidden; border: 2px solid var(--primary-color); }
+        .mode-btn { flex: 1; padding: 16px; font-weight: bold; font-size: 1.2rem; border: none; background: transparent; color: var(--text-color); cursor: pointer; transition: background 0.2s, color 0.2s; }
+        .mode-btn.active { background: var(--primary-color); color: white; }
+
+        /* Quick Selectors */
+        .quick-selects {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn-quick {
+            padding: 14px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1 1 calc(25% - 8px);
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .btn-quick.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Action Buttons */
+        .btn-main {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-btn);
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .btn-main:active { transform: scale(0.98); }
+
+        .btn-action {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            background-color: var(--surface-color);
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            border-radius: var(--radius-btn);
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+        
+        .btn-danger {
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        /* Result Banner */
+        .result-banner {
+            background-color: var(--surface-color);
+            border: 3px solid var(--primary-color);
+            border-radius: var(--radius-card);
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 24px;
+            display: none;
+        }
+        .result-banner.show { display: block; animation: fadeInDown 0.4s ease-out; }
+        
+        .result-title { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 12px; font-weight: bold; }
+        .result-values { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .result-value-box { background: var(--bg-color); padding: 16px; border-radius: 12px; }
+        .result-value { font-size: 2.5rem; font-weight: 900; color: var(--text-color); }
+        .result-unit { font-size: 1.2rem; color: var(--text-muted); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Toast */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: var(--text-color);
+            color: var(--bg-color);
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        #toast.show {
+            visibility: visible;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadein { from { bottom: 0; opacity: 0; } to { bottom: 30px; opacity: 1; } }
+        @keyframes fadeout { from { bottom: 30px; opacity: 1; } to { bottom: 0; opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="title-group">
+            <h1 id="app-title">Calculadora SAP - Valmet NTT</h1>
+        </div>
+        <div class="controls">
+            <select id="lang-select">
+                <option value="es">🇪🇸 ES</option>
+                <option value="en">🇺🇸 EN</option>
+                <option value="pt">🇧🇷 PT</option>
+            </select>
+            <button id="theme-toggle" class="icon-btn">☀️</button>
+        </div>
+    </header>
+
+    <div class="mode-toggle">
+        <button id="mode-normal" class="mode-btn active">Bobina Normal</button>
+        <button id="mode-cierre" class="mode-btn">Cierre de Turno</button>
+    </div>
+
+    <div class="card">
+        <!-- Mode: Cierre de Turno Inputs -->
+        <div id="cierre-inputs" style="display: none;">
+            <div class="input-group">
+                <label id="lbl-speed">Velocidad de Enroladera</label>
+                <div class="input-wrapper">
+                    <input type="text" inputmode="decimal" id="input-speed" class="input-box" placeholder="0.0">
+                    <span class="unit">m/min</span>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;">
+                <div class="input-group" style="margin-bottom: 0;">
+                    <label id="lbl-time-start">Inicio Bobina</label>
+                    <div class="input-wrapper">
+                        <input type="time" id="input-time-start" class="input-box" style="padding-right:16px;">
+                    </div>
+                </div>
+                <div class="input-group" style="margin-bottom: 0;">
+                    <label id="lbl-time-end">Fin Turno</label>
+                    <div class="input-wrapper">
+                        <input type="time" id="input-time-end" class="input-box" style="padding-right:16px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Length Input (Normal Mode) -->
+        <div id="normal-inputs">
+            <div class="input-group">
+                <label id="lbl-length">Papel en el riel (Longitud)</label>
+                <div class="input-wrapper">
+                    <input type="text" inputmode="decimal" id="input-length" class="input-box" placeholder="0.0">
+                    <span class="unit">km</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grammage Input -->
+        <div class="input-group">
+            <label id="lbl-grammage">Gramaje</label>
+            <div class="input-wrapper">
+                <input type="text" inputmode="decimal" id="input-grammage" class="input-box" placeholder="0.0">
+                <span class="unit">g/m²</span>
+            </div>
+            <div class="quick-selects" id="quick-grammage">
+                <button class="btn-quick" tabindex="-1" data-val="15.5">15.5</button>
+                <button class="btn-quick" tabindex="-1" data-val="16">16</button>
+                <button class="btn-quick" tabindex="-1" data-val="18">18</button>
+                <button class="btn-quick" tabindex="-1" data-val="19">19</button>
+                <button class="btn-quick" tabindex="-1" data-val="21">21</button>
+            </div>
+        </div>
+
+        <!-- Width Input -->
+        <div class="input-group">
+            <label id="lbl-width">Ancho / Largura</label>
+            <div class="input-wrapper" style="margin-bottom: 12px;">
+                <input type="text" inputmode="decimal" id="input-width" class="input-box" placeholder="0.0">
+                <span class="unit">mm</span>
+            </div>
+            <div class="quick-selects" id="quick-width">
+                <button class="btn-quick" tabindex="-1" data-val="2810">2810</button>
+                <button class="btn-quick" tabindex="-1" data-val="2760">2760</button>
+                <button class="btn-quick" tabindex="-1" data-val="2650">2650</button>
+                <button class="btn-quick" tabindex="-1" data-val="2200">2200</button>
+                <button class="btn-quick" tabindex="-1" data-val="1950">1950</button>
+                <button class="btn-quick" tabindex="-1" data-val="1650">1650</button>
+                <button class="btn-quick" tabindex="-1" data-val="1380">1380</button>
+            </div>
+        </div>
+
+        <button id="btn-calculate" class="btn-main">🖩 CALCULAR</button>
+    </div>
+
+    <!-- Result Banner -->
+    <div id="result-container" class="result-banner">
+        <div class="result-title" id="lbl-result-title">PRODUCCIÓN FINAL</div>
+        <div class="result-values">
+            <div class="result-value-box">
+                <div class="result-value" id="res-length">0</div>
+                <div class="result-unit">Metros (m)</div>
+            </div>
+            <div class="result-value-box">
+                <div class="result-value" id="res-weight">0</div>
+                <div class="result-unit">Kilos (kg)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <button id="btn-copy" class="btn-action">📋 Copiar para SAP</button>
+    <button id="btn-clear" class="btn-action btn-danger">🗑 Limpiar para Nuevo Turno</button>
+
+    <footer>
+        Dev jhon martinez
+    </footer>
+</div>
+
+<div id="toast">Copiado al portapapeles</div>
+
+<script>
+    /* =====================================
+       1. I18N DICTIONARY
+    ====================================== */
+    const i18n = {
+        es: {
+            appTitle: "Calculadora SAP - Valmet NTT",
+            modeNormal: "Bobina Normal",
+            modeCierre: "Cierre de Turno",
+            lblSpeed: "Velocidad de Enroladera",
+            lblTimeStart: "Inicio Bobina",
+            lblTimeEnd: "Fin Turno",
+            lblLength: "Papel en el riel (Longitud)",
+            lblGrammage: "Gramaje",
+            lblWidth: "Ancho / Largura",
+            btnCalculate: "🖩 CALCULAR",
+            lblResultTitle: "PRODUCCIÓN FINAL",
+            btnCopy: "📋 Copiar para SAP",
+            btnExport: "💾 Exportar Turno (CSV)",
+            btnClear: "🗑 Limpiar para Nuevo Turno",
+            msgCopied: "Copiado al portapapeles",
+            msgExported: "CSV Generado",
+            msgCleared: "Datos del turno limpiados",
+            msgError: "Revisa los campos en rojo",
+            btnWidthOther: "Otro..."
+        },
+        en: {
+            appTitle: "SAP Calculator - Valmet NTT",
+            modeNormal: "Standard Coil",
+            modeCierre: "End of Shift",
+            lblSpeed: "Winder Speed",
+            lblTimeStart: "Coil Start",
+            lblTimeEnd: "Shift End",
+            lblLength: "Paper on Reel (Length)",
+            lblGrammage: "Grammage",
+            lblWidth: "Width",
+            btnCalculate: "🖩 CALCULATE",
+            lblResultTitle: "FINAL PRODUCTION",
+            btnCopy: "📋 Copy for SAP",
+            btnExport: "💾 Export Shift (CSV)",
+            btnClear: "🗑 Clear for New Shift",
+            msgCopied: "Copied to clipboard",
+            msgExported: "CSV Generated",
+            msgCleared: "Shift data cleared",
+            msgError: "Check fields in red",
+            btnWidthOther: "Other..."
+        },
+        pt: {
+            appTitle: "Calculadora SAP - Valmet NTT",
+            modeNormal: "Bobina Normal",
+            modeCierre: "Fim de Turno",
+            lblSpeed: "Velocidade da Enroladeira",
+            lblTimeStart: "Início Bobina",
+            lblTimeEnd: "Fim Turno",
+            lblLength: "Papel no carretel (Comprimento)",
+            lblGrammage: "Gramatura",
+            lblWidth: "Largura",
+            btnCalculate: "🖩 CALCULAR",
+            lblResultTitle: "PRODUÇÃO FINAL",
+            btnCopy: "📋 Copiar para SAP",
+            btnExport: "💾 Exportar Turno (CSV)",
+            btnClear: "🗑 Limpar para Novo Turno",
+            msgCopied: "Copiado para a área de transferência",
+            msgExported: "CSV Gerado",
+            msgCleared: "Dados do turno limpos",
+            msgError: "Verifique os campos em vermelho",
+            btnWidthOther: "Outro..."
+        }
+    };
+
+    /* =====================================
+       2. STATE & DOM ELEMENTS
+    ====================================== */
+    const state = {
+        lang: 'es',
+        theme: 'light',
+        mode: 'normal',
+        lastCalc: null
+    };
+
+    const els = {
+        lang: document.getElementById('lang-select'),
+        theme: document.getElementById('theme-toggle'),
+        modeNormal: document.getElementById('mode-normal'),
+        modeCierre: document.getElementById('mode-cierre'),
+        cierreInputs: document.getElementById('cierre-inputs'),
+        normalInputs: document.getElementById('normal-inputs'),
+        inSpeed: document.getElementById('input-speed'),
+        inTimeStart: document.getElementById('input-time-start'),
+        inTimeEnd: document.getElementById('input-time-end'),
+        inLength: document.getElementById('input-length'),
+        inGrammage: document.getElementById('input-grammage'),
+        inWidth: document.getElementById('input-width'),
+        btnCalc: document.getElementById('btn-calculate'),
+        btnCopy: document.getElementById('btn-copy'),
+        btnClear: document.getElementById('btn-clear'),
+        resContainer: document.getElementById('result-container'),
+        resLength: document.getElementById('res-length'),
+        resWeight: document.getElementById('res-weight'),
+        toast: document.getElementById('toast'),
+        qGrammage: document.querySelectorAll('#quick-grammage .btn-quick'),
+        qWidth: document.querySelectorAll('#quick-width .btn-quick')
+    };
+
+    /* =====================================
+       3. CORE FUNCTIONS
+    ====================================== */
+
+    function parseInput(val) {
+        if(!val) return 0;
+        const sanitized = val.replace(/,/g, '.').replace(/[^\d.]/g, '');
+        return parseFloat(sanitized) || 0;
+    }
+
+    function showToast(msgKey) {
+        els.toast.textContent = i18n[state.lang][msgKey];
+        els.toast.className = "show";
+        setTimeout(() => els.toast.className = els.toast.className.replace("show", ""), 3000);
+    }
+
+    function updateI18n() {
+        const d = i18n[state.lang];
+        document.getElementById('app-title').textContent = d.appTitle;
+        els.modeNormal.textContent = d.modeNormal;
+        els.modeCierre.textContent = d.modeCierre;
+        document.getElementById('lbl-speed').textContent = d.lblSpeed;
+        document.getElementById('lbl-time-start').textContent = d.lblTimeStart;
+        document.getElementById('lbl-time-end').textContent = d.lblTimeEnd;
+        document.getElementById('lbl-length').textContent = d.lblLength;
+        document.getElementById('lbl-grammage').textContent = d.lblGrammage;
+        document.getElementById('lbl-width').textContent = d.lblWidth;
+        els.btnCalc.textContent = d.btnCalculate;
+        document.getElementById('lbl-result-title').textContent = d.lblResultTitle;
+        els.btnCopy.textContent = d.btnCopy;
+        els.btnClear.textContent = d.btnClear;
+        
+        const otherBtn = document.getElementById('btn-width-other');
+        if (otherBtn) otherBtn.textContent = d.btnWidthOther;
+    }
+
+    function toggleTheme() {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        document.body.setAttribute('data-theme', state.theme);
+        els.theme.textContent = state.theme === 'light' ? '☀️' : '🌙';
+        localStorage.setItem('valmet_theme', state.theme);
+    }
+
+    function setActiveQuickBtn(nodelist, value) {
+        nodelist.forEach(btn => {
+            if(parseFloat(btn.dataset.val) === parseFloat(value)) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+
+    function calculate() {
+        let g = parseInput(els.inGrammage.value);
+        let w_mm = parseInput(els.inWidth.value);
+        let L_m = 0, P_kg = 0, paramL_km = 0;
+        let effectiveTime = 0;
+        let valid = true;
+
+        [els.inLength, els.inGrammage, els.inWidth, els.inSpeed, els.inTimeStart, els.inTimeEnd].forEach(el => {
+            if(el) el.classList.remove('error');
+        });
+
+        if(g <= 0) { els.inGrammage.classList.add('error'); valid = false; }
+        if(w_mm <= 0) { els.inWidth.classList.add('error'); valid = false; }
+
+        if (state.mode === 'normal') {
+            let l_km = parseInput(els.inLength.value);
+            if(l_km <= 0) { els.inLength.classList.add('error'); valid = false; }
+            if(!valid) { showToast('msgError'); return; }
+            L_m = l_km * 1000;
+            paramL_km = l_km;
+            P_kg = (l_km * w_mm * g) / 1000;
+        } else {
+            let speed = parseInput(els.inSpeed.value);
+            let startTime = els.inTimeStart.value;
+            let endTime = els.inTimeEnd.value;
+            
+            if(speed <= 0) { els.inSpeed.classList.add('error'); valid = false; }
+            if(!startTime) { els.inTimeStart.classList.add('error'); valid = false; }
+            if(!endTime) { els.inTimeEnd.classList.add('error'); valid = false; }
+            if(!valid) { showToast('msgError'); return; }
+            
+            let sParts = startTime.split(':').map(Number);
+            let eParts = endTime.split(':').map(Number);
+            let sTotal = sParts[0] * 60 + sParts[1];
+            let eTotal = eParts[0] * 60 + eParts[1];
+            
+            if (eTotal <= sTotal) {
+                eTotal += 24 * 60; // handles crossing midnight
+            }
+            effectiveTime = eTotal - sTotal;
+            if (effectiveTime < 0) effectiveTime = 0;
+            
+            L_m = speed * effectiveTime;
+            paramL_km = L_m / 1000;
+            P_kg = (paramL_km * w_mm * g) / 1000;
+        }
+
+        // Presentation (rounded)
+        L_m = Math.round(L_m);
+        P_kg = Math.round(P_kg);
+
+        els.resLength.textContent = L_m.toLocaleString('en-US'); /* formatting with commas */
+        els.resWeight.textContent = P_kg.toLocaleString('en-US');
+        els.resContainer.classList.add('show');
+        
+        state.lastCalc = { L: L_m, P: P_kg };
+    }
+
+    /* =====================================
+       4. EVENT LISTENERS
+    ====================================== */
+
+    [els.inLength, els.inGrammage, els.inWidth, els.inSpeed].forEach(input => {
+        input.addEventListener('input', function() {
+            this.value = this.value.replace(/[^\d.,]/g, '');
+        });
+    });
+
+    els.modeNormal.addEventListener('click', () => {
+        state.mode = 'normal';
+        els.modeNormal.classList.add('active');
+        els.modeCierre.classList.remove('active');
+        els.normalInputs.style.display = 'block';
+        els.cierreInputs.style.display = 'none';
+        els.resContainer.classList.remove('show');
+    });
+
+    els.modeCierre.addEventListener('click', () => {
+        state.mode = 'cierre';
+        els.modeCierre.classList.add('active');
+        els.modeNormal.classList.remove('active');
+        els.normalInputs.style.display = 'none';
+        els.cierreInputs.style.display = 'block';
+        els.resContainer.classList.remove('show');
+        
+        let now = new Date();
+        let h = now.getHours();
+        let m = now.getMinutes();
+
+        // Autofill Start Time to current time
+        if(els.inTimeStart && !els.inTimeStart.value) {
+            els.inTimeStart.value = h.toString().padStart(2, '0') + ":" + m.toString().padStart(2, '0');
+        }
+
+        // Autofill End Time to next top of the hour
+        let nextShiftH = (h + 1) % 24;
+        let shiftStr = nextShiftH.toString().padStart(2, '0') + ":00";
+        if(els.inTimeEnd && !els.inTimeEnd.value) {
+            els.inTimeEnd.value = shiftStr;
+        }
+    });
+
+    els.lang.addEventListener('change', (e) => {
+        state.lang = e.target.value;
+        localStorage.setItem('valmet_lang', state.lang);
+        updateI18n();
+    });
+
+    els.theme.addEventListener('click', toggleTheme);
+
+    els.qGrammage.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            els.inGrammage.value = e.target.dataset.val;
+            setActiveQuickBtn(els.qGrammage, e.target.dataset.val);
+        });
+    });
+
+    els.inGrammage.addEventListener('input', (e) => setActiveQuickBtn(els.qGrammage, parseInput(e.target.value)));
+
+    els.qWidth.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            els.inWidth.value = e.target.dataset.val;
+            setActiveQuickBtn(els.qWidth, e.target.dataset.val);
+        });
+    });
+
+    els.inWidth.addEventListener('input', (e) => setActiveQuickBtn(els.qWidth, parseInput(e.target.value)));
+
+    els.btnCalc.addEventListener('click', calculate);
+
+    els.btnCopy.addEventListener('click', () => {
+        if(!state.lastCalc) return;
+        // Plain text "metros \n kilos"
+        const textToCopy = `${state.lastCalc.L}\n${state.lastCalc.P}`;
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            showToast('msgCopied');
+        });
+    });
+
+ 
+
+    els.btnClear.addEventListener('click', () => {
+        if(confirm(i18n[state.lang].btnClear + "?")) {
+            els.inLength.value = '';
+            els.inGrammage.value = '';
+            els.inWidth.value = '';
+            if(els.inSpeed) els.inSpeed.value = '';
+            if(els.inTimeStart) els.inTimeStart.value = '';
+            setActiveQuickBtn(els.qGrammage, 0);
+            setActiveQuickBtn(els.qWidth, 0);
+            els.resContainer.classList.remove('show');
+            state.lastCalc = null;
+            showToast('msgCleared');
+        }
+    });
+
+    /* =====================================
+       5. INITIALIZATION & PWA SERVICE WORKER
+    ====================================== */
+    
+    // Load preferences
+    const savedLang = localStorage.getItem('valmet_lang');
+    if(savedLang && i18n[savedLang]) {
+        state.lang = savedLang;
+        els.lang.value = savedLang;
+    }
+    
+    const savedTheme = localStorage.getItem('valmet_theme');
+    if(savedTheme) {
+        state.theme = savedTheme;
+        if(savedTheme === 'dark') {
+            document.body.setAttribute('data-theme', 'dark');
+            els.theme.textContent = '🌙';
+        }
+    } else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        toggleTheme(); // Auto-dark if OS preference
+    }
+
+    updateI18n();
+
+    // Inline Service Worker and Manifest for PWA and Offline Support
+    const APP_VERSION = "v1.0.1";
+    
+    // Create Manifest Blob
+    const manifestJSON = {
+        name: "Valmet NTT Calc",
+        short_name: "NTT Calc",
+        start_url: "./valmet_ntt_calculator.html",
+        display: "standalone",
+        background_color: "#121212",
+        theme_color: "#3182ce",
+        icons: [{
+            src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzMxODJjZSIvPjx0ZXh0IHg9IjUwIiB5PSI2MCIgZm9udC1zaXplPSI0MCIgZmlsbD0iaWZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5WPC90ZXh0Pjwvc3ZnPg==",
+            sizes: "512x512",
+            type: "image/svg+xml"
+        }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestJSON)], {type: 'application/manifest+json'});
+    document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+    // Create Service Worker Blob
+    const swCode = `
+        const CACHE_NAME = 'valmet-ntt-\${APP_VERSION}';
+        
+        self.addEventListener('install', event => {
+            self.skipWaiting();
+            // Cache the url of the file when installed
+            event.waitUntil(
+                caches.open(CACHE_NAME).then(cache => {
+                    return cache.addAll(['./', location.href]); // cache self
+                }).catch(() => {})
+            );
+        });
+
+        self.addEventListener('activate', event => {
+            event.waitUntil(
+                caches.keys().then(cacheNames => {
+                    return Promise.all(
+                        cacheNames.map(cacheName => {
+                            if (cacheName !== CACHE_NAME && cacheName.startsWith('valmet-ntt-')) {
+                                return caches.delete(cacheName);
+                            }
+                        })
+                    );
+                })
+            );
+            self.clients.claim();
+        });
+
+        self.addEventListener('fetch', event => {
+            // Serve cached content when offline
+            event.respondWith(
+                fetch(event.request).catch(() => {
+                    return caches.match(event.request).then(response => {
+                        return response || caches.match(location.href);
+                    });
+                })
+            );
+        });
+    `;
+    
+    // Execute Service Worker code by converting it to blob and registering
+    if ('serviceWorker' in navigator) {
+        const swBlob = new Blob([swCode], {type: 'application/javascript'});
+        const swUrl = URL.createObjectURL(swBlob);
+        
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register(swUrl).then(registration => {
+                console.log('SW Registered with scope:', registration.scope);
+            }).catch(error => {
+                console.error('SW Registration failed:', error);
+            });
+        });
+    }
+
+</script>
+</body>
+</html>
